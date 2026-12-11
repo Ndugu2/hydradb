@@ -346,6 +346,16 @@ native-check:
     else
       test -f /opt/homebrew/lib/libgraphblas.dylib || test -f /usr/local/lib/libgraphblas.dylib
     fi
+    if command -v brew >/dev/null 2>&1; then
+      suite_sparse="$(brew --prefix suite-sparse)"
+      test -f "$suite_sparse/lib/liblagraph.dylib" || test -f "$suite_sparse/lib/liblagraph.a"
+    elif [ -n "${LAGRAPH_LIB_DIR:-}" ]; then
+      test -f "$LAGRAPH_LIB_DIR/liblagraph.a" || test -f "$LAGRAPH_LIB_DIR/liblagraph.dylib" || test -f "$LAGRAPH_LIB_DIR/liblagraph.so"
+    elif pkg-config --exists LAGraph 2>/dev/null; then
+      pkg-config --exists LAGraph
+    else
+      test -f /usr/local/lib/liblagraph.a || test -f /usr/local/lib/liblagraph.so
+    fi
 
 # Ordered as `ci.yml` orders it: format, then every lint, then the compile-only
 # configurations, then the tests. Lints first because they are the cheapest way

@@ -139,8 +139,8 @@ production, use the [Helm chart](#kubernetes), which defaults to this image.
 ### Prerequisites
 
 Building from source needs Rust 1.99+, a C/C++ toolchain, `libcypher-parser`,
-and SuiteSparse GraphBLAS. [`just`](https://github.com/casey/just) runs the
-recipes. On Ubuntu or WSL:
+SuiteSparse GraphBLAS, and LAGraph. [`just`](https://github.com/casey/just)
+runs the recipes. On Ubuntu or WSL:
 
 ```bash
 sudo apt-get install -y build-essential clang libclang-dev cmake pkg-config \
@@ -158,7 +158,11 @@ native-dependency setup and the common build and startup failure modes.
 git clone https://github.com/hydra-db/hydradb.git
 cd hydradb
 
-just native-check   # confirms cypher-parser and GraphBLAS are discoverable
+# Ubuntu and WSL do not package LAGraph.
+bash scripts/install_lagraph.sh "$HOME/.local"
+export LAGRAPH_LIB_DIR="$HOME/.local/lib"
+
+just native-check   # confirms cypher-parser, GraphBLAS, and LAGraph are discoverable
 just check          # compiles every default-feature target
 ```
 

@@ -143,6 +143,8 @@ sudo apt-get update
 sudo apt-get install -y build-essential clang libclang-dev cmake pkg-config \
   libcypher-parser-dev libgraphblas-dev python3-venv curl git
 cargo install just --locked
+bash scripts/install_lagraph.sh "$HOME/.local"
+export LAGRAPH_LIB_DIR="$HOME/.local/lib"
 ```
 
 `libcypher-parser` is not in homebrew-core; the `cleishm/neo4j/` prefix adds the
@@ -160,9 +162,9 @@ toolchain works; `rust-toolchain.toml` pins `channel = "stable"`.
 just native-check
 ```
 
-Silence and exit 0 mean both resolved. It compiles nothing: it runs
-`pkg-config --exists cypher-parser` and a `test -f` for `libgraphblas`. Do not
-proceed past a failure here — everything after it will fail more confusingly.
+Silence and exit 0 mean cypher-parser, GraphBLAS, and LAGraph resolved. It
+compiles nothing. Do not proceed past a failure here — everything after it will
+fail more confusingly.
 
 ### 3. Write the environment file
 
@@ -179,6 +181,7 @@ export CLOUD_PROVIDER=local        # only for running examples directly;
 export LOCAL_PATH=/tmp/sgk-store   #   runtime_smoke.sh self-configures
 export RUST_MIN_STACK=33554432     # every platform; the node aborts without it
 export SGK_VENV=/tmp/sgk-venv      # created in step 5; used by steps 6 and 8
+export LAGRAPH_LIB_DIR=$HOME/.local/lib
 # macOS: scripts call cargo directly and miss the justfile's exports.
 # On Linux apt already puts these on the default search paths.
 if command -v brew >/dev/null; then
