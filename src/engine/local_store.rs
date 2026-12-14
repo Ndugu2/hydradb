@@ -370,6 +370,21 @@ mod tests {
         GraphScope::new(NamespacePath::parse("default").unwrap(), GraphId::new("default").unwrap())
     }
 
+    async fn wait_for_expired_lease(dir: &tempfile::TempDir, lease: Duration) {
+        let observer =
+            ObjectStoreWriterLeaseDirectory::with_duration_and_holder("graph", local_object_store(dir.path()).unwrap(), lease, "observer");
+        tokio::time::timeout(Duration::from_secs(10), async {
+            loop {
+                if observer.current_owner(&scope(), "cell-0").await.unwrap().is_none() {
+                    return;
+                }
+                tokio::time::sleep(Duration::from_millis(25)).await;
+            }
+        })
+        .await
+        .expect("the local writer lease should expire");
+    }
+
     /// The node was killed (or outlived `docker stop`'s grace period) while it
     /// held the writer lease, so the lease object is still on disk. The next
     /// process must take the expired lease over and write again.
@@ -382,7 +397,7 @@ mod tests {
         assert_eq!(killed.acquire_or_renew(&scope(), "cell-0", "node-0").await.unwrap(), 1);
         drop(killed);
 
-        tokio::time::sleep(Duration::from_millis(2_500)).await;
+        wait_for_expired_lease(&dir, lease).await;
         let restarted =
             ObjectStoreWriterLeaseDirectory::with_duration_and_holder("graph", local_object_store(dir.path()).unwrap(), lease, "restarted");
         assert_eq!(restarted.acquire_or_renew(&scope(), "cell-0", "node-0").await.unwrap(), 2);
@@ -399,7 +414,7 @@ mod tests {
         killed.acquire_or_renew(&scope(), "cell-0", "node-0").await.unwrap();
         drop(killed);
 
-        tokio::time::sleep(Duration::from_millis(2_500)).await;
+        wait_for_expired_lease(&dir, lease).await;
         let replacements = ["first", "second"].map(|holder| {
             let directory = ObjectStoreWriterLeaseDirectory::with_duration_and_holder(
                 "graph",
